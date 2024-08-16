@@ -16,7 +16,7 @@ import { createClient } from '@/utils/supabase/client'
 import {QRCodeSVG} from 'qrcode.react'
 
 export function QR () {
-    const [clientInfo, setClientInfo] = useState({})
+    const [clientInfo, setClientInfo] = useState<any>({})
     const [mount, setMount] = useState(false)
     const [cookie, setCookie] = useCookies(["clients"])
     useEffect(()=>{

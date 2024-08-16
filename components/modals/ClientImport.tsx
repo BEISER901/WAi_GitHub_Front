@@ -28,7 +28,7 @@ import {
 import { createClient } from '@/utils/supabase/client'
 export function ClientImport () {
     const [cookie, setCookie] = useCookies(["clients"])
-    const [chats, setChats] = useState([])
+    const [chats, setChats] = useState<any[]>([])
     useEffect(()=>{
         return () => {
             fetch(`http://localhost:3001/${window.location.hash?.split("clientimport")[1]?.split("_modal")[0]}/chats`).then(res=>res.json()).then(res=>{
