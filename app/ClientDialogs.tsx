@@ -28,10 +28,7 @@ export function ClientDialogs () {
                 <Dialog open={ hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("_modal")) } onOpenChange={isOpen=>{window.location.hash=""}}>
                         {hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("qr"))?<QR />:<div/>}
                         {hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("clientimport"))?<ClientImport />:<div/>}
-    {/*                    {hash.replace("#", "").split("&").includes("profile")?<UserProfile auth={auth} />:<div/>}
-                        {!auth?.userMetadata && auth?.isLoaded?hash.replace("#", "").split("&").includes("reg") || hash.replace("#", "").split("&").includes("log")?<AuthModal auth={auth} />:<div/>:<div/>}
-                        {hash.replace("#", "").split("&").includes("manga_send")?<SendManga supabase={supabase} auth={auth} />:<div/>}
-                        {hash.replace("#", "").split("&").includes("favorites")?<Favorites supabase={supabase} auth={auth} />:<div/>}*/}
+{hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("client"))?<Client />:<div/>}
                 </Dialog>
             </Suspense>
     )
