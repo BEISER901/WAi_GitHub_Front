@@ -46,7 +46,7 @@ export function Client (
     const [clientInfo, setClientInfo] = useState<any>({})
     useEffect(()=>{
         return () => {
-            fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${window.location.hash?.split("client")[1]?.split("_modal")[0]=="new"?"auto":window.location.hash?.split("client")[1]?.split("_modal")[0]}`).then(res=>res.json()).then(async (res: any)=>{
+            if(window.location.hash?.split("client")[1]?.split("_modal")[0]!=undefined)fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${window.location.hash?.split("client")[1]?.split("_modal")[0]=="new"?"auto":window.location.hash?.split("client")[1]?.split("_modal")[0]}`).then(res=>res.json()).then(async (res: any)=>{
                 if(res?.qr) {
                     const isHas = await (async ()=>{
                         const { data } = await supabase.from("Clients").select("userid").eq("userid", auth.userSession.user.id)
