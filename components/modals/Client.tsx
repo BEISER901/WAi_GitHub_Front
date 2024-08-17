@@ -52,7 +52,7 @@ export function Client (
                         const { data } = await supabase.from("Clients").select("userid").eq("userid", auth.userSession.user.id)
                         return data.userid?true:false
                     })()
-                    if(!isHas)await supabase.from("Clients").insert({ clientid: res.id, userid: auth.userSession.user.id, status: "qr" })
+                    if(!isHas && res.id!=undefined)await supabase.from("Clients").insert({ clientid: res.id, userid: auth.userSession.user.id, status: "qr" })
                     setClientInfo({id: res?.id, qr: res?.qr, status: 'qr'})
                     fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${res.id}/waitReady`).then((res: any)=>{
                         supabase.from("Clients").update({status: "import"}).eq("userid", auth.userSession.user.id)
