@@ -29,15 +29,13 @@ import { createClient } from '@/utils/supabase/client'
 export function ClientImport ({ clientinfo, auth, supabase }) {
     const [chats, setChats] = useState<any[]>([])
     useEffect(()=>{
-        return () => {
-            fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${clientinfo.id}/chats`).then(res=>res.json()).then(res=>{
-                setChats(res.map(chat=>{
-                    const newChat = chat
-                    chat.isChecked = true
-                    return chat
-                })) 
-            })
-        }
+        fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${clientinfo.id}/chats`).then(res=>res.json()).then(res=>{
+            setChats(res.map(chat=>{
+                const newChat = chat
+                chat.isChecked = true
+                return chat
+            })) 
+        })
     }, []) 
     return(   
         <DialogContent className="flex flex-col items-center md:max-w-full max-w-[70%] ">

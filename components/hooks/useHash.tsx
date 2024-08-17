@@ -6,8 +6,8 @@ export function useHash() {
     }
     useEffect(()=>{
         window.addEventListener("hashchange", onHashChanged)
+        onHashChanged();
         return () => {
-            onHashChanged();
             window.removeEventListener("hashchange", onHashChanged);
         };
     }, [])	
