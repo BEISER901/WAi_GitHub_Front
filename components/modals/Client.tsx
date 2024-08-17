@@ -29,6 +29,13 @@ import { createClient } from '@/utils/supabase/client'
 import { QR } from '@/components/modals/QR'
 import { ClientImport } from '@/components/modals/ClientImport'
 
+
+const waitQRUpdate = async (clientId, updateFunc) => {
+    while(true){
+        try{updateFunc(await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${clientId}/waitQR`).then(res=>res.json()))}catch(e){break}
+    }
+}
+
 export function Client (
     { 
         supabase,
@@ -39,7 +46,7 @@ export function Client (
     const [clientInfo, setClientInfo] = useState<any>({})
     useEffect(()=>{
         return () => {
-            fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${window.location.hash?.split("client")[1]?.split("_modal")[0]=="new"?"auto":window.location.hash?.split("client")[1]?.split("_modal")[0]}`).then(async (res: any)=>{
+            fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${window.location.hash?.split("client")[1]?.split("_modal")[0]=="new"?"auto":window.location.hash?.split("client")[1]?.split("_modal")[0]}`).then(res=>res.json()).then(async (res: any)=>{
                 if(res?.qr) {
                     const isHas = await (async ()=>{
                         const { data } = await supabase.from("Clients").select("userid").eq("userid", auth.userSession.user.id)
@@ -50,6 +57,9 @@ export function Client (
                     fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${res.id}/waitReady`).then((res: any)=>{
                         supabase.from("Clients").update({status: "import"}).eq("userid", auth.userSession.user.id)
                         setClientInfo({id: res?.id, status: 'import'})
+                    })
+                    waitQRUpdate(res.id, (res:any)=>{
+                        setClientInfo({id: res?.id, qr: res?.qr, status: 'qr'})
                     })
                 }else {
                     const {data} = await supabase.from("Clients").select("status").eq("clientid", res?.id)
