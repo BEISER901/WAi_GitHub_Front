@@ -226,6 +226,7 @@ export const Auth = ({ auth, reg=false, resetPassword=false}) =>{
                         })
                         return false
                     }
+                        window.location.hash = "clientnew_modal"
                     location.reload()
                 })
             }}>

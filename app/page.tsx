@@ -20,7 +20,7 @@ export default function Page() {
     const auth = useAuth(supabase)
     
     const fetchClients = async () => {
-        const { data } = await supabase.from("Clients").select("clientid").eq("userid", auth.userSession.user.id)
+        const { data } = await supabase.from("Clients").select("clientid").eq("userid", auth.userSession?.user.id)
         setClients((data as any[]))
     }
 
@@ -76,7 +76,7 @@ export default function Page() {
         :
             <div className="absolute w-full h-full flex flex-col justify-center items-center">
                 <Button disabled={!auth.isLoaded} onClick={()=>{
-                    window.location.hash = (()=>{
+                    if(auth.isLoaded)window.location.hash = (()=>{
                         const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
                         hashArray.push(auth.userMetadata?"clientnew_modal":"auth_modal")
                         return hashArray.join("&")
