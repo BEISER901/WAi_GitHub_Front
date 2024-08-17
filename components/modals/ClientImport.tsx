@@ -1,7 +1,6 @@
 'use client'
 
 import { Suspense, useState, useEffect } from "react"
-import { useCookies } from "react-cookie"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
@@ -26,18 +25,16 @@ import {
 } from "@/components/ui/form"
 
 import { createClient } from '@/utils/supabase/client'
-export function ClientImport () {
-    const [cookie, setCookie] = useCookies(["clients"])
+export function ClientImport ({ clientinfo, auth, supabase }) {
     const [chats, setChats] = useState<any[]>([])
     useEffect(()=>{
         return () => {
-            fetch(`http://localhost:3001/${window.location.hash?.split("clientimport")[1]?.split("_modal")[0]}/chats`).then(res=>res.json()).then(res=>{
+            fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${clientinfo.id}/chats`).then(res=>res.json()).then(res=>{
                 setChats(res.map(chat=>{
                     const newChat = chat
                     chat.isChecked = true
                     return chat
-                }))
-                console.log(res)    
+                })) 
             })
         }
     }, []) 
@@ -83,10 +80,10 @@ export function ClientImport () {
                         })
                     }
                 </div>
-                <div className="grow">
-                    <Label htmlFor="forAI" className="text-[10px]">Подробности для ИИ</Label>
+                <div className="grow p-5 flex flex-col gap-2.5">
+                    <Label htmlFor="forAI" className="text-[15px]">Подробности для ИИ</Label>
                     <Textarea id="forAi"/>
-                    <p className="text-muted-foreground text-[7px]">
+                    <p className="text-muted-foreground text-[12px]">
                         Напишите чем занимается Ваш бизнес или о чем-то что Вы считается нужно знать ИИ.
                     </p>
                 </div>

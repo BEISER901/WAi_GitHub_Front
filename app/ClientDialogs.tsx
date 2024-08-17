@@ -15,8 +15,8 @@ import { useHash } from "@/components/hooks/useHash"
 import { useAuth } from "@/components/hooks/useAuth"
 import { createClient } from '@/utils/supabase/client'
 
-import { QR } from "@/components/modals/QR"
-import { ClientImport } from "@/components/modals/ClientImport"
+import { Client } from "@/components/modals/Client"
+import { Auth } from "@/components/modals/Auth"
 
 
 export function ClientDialogs () {
@@ -26,9 +26,9 @@ export function ClientDialogs () {
     return(   
             <Suspense>
                 <Dialog open={ hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("_modal")) } onOpenChange={isOpen=>{window.location.hash=""}}>
-                        {hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("qr"))?<QR />:<div/>}
-                        {hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("clientimport"))?<ClientImport />:<div/>}
-{hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("client"))?<Client />:<div/>}
+                        {hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("client"))?<Client auth={auth} supabase={supabase}/>:<div/>}
+                        {hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("auth"))?<Auth auth={auth} />:<div/>}
+                        {hash.replace("#", "").split("&").some(hashEl=>hashEl.includes("reg"))?<Auth reg={true} auth={auth} />:<div/>}
                 </Dialog>
             </Suspense>
     )
