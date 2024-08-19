@@ -26,19 +26,29 @@ import {
 
 import { createClient } from '@/utils/supabase/client'
 
-export function ClientImport ({ clientinfo, auth, supabase }) {
+export function ClientImport ({ auth, supabase }) {
     const [chats, setChats] = useState<any[]>([])
+    const [isLoading, setIsLoading] = useState(true)
     useEffect(()=>{
-        fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${clientinfo.id}/chats`).then(res=>res.json()).then(res=>{
+        fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${window.location.hash.split("import")[1].split("_modal")[0]}/chats`).then(res=>res.json()).then(res=>{
             setChats(res.map(chat=>{
                 const newChat = chat
                 chat.isChecked = true
                 return chat
             })) 
+            setIsLoading(false)
         })
     }, []) 
     return(   
-        <DialogContent className="flex flex-col items-center md:max-w-full max-w-[70%] ">
+        isLoading?
+            <DialogContent className={isLoading?"flex flex-col justify-center items-center max-w-[250px] md:max-w-[250px] h-[250px]":"sm:max-w-[425px]"}>
+                <img className="w-[200px]" src="https://seuclick.com/imagens/loading.gif?%3E" alt=""/>
+                <DialogDescription className="w-full text-center">
+                    Загрузка чатов...
+                </DialogDescription> 
+            </DialogContent>
+        :
+        <DialogContent className="flex flex-col items-center">
             <DialogTitle className="text-[13px] text-center">
                 Выберите Ваши чаты на которых ИИ будет обучаться
             </DialogTitle>

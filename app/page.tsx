@@ -20,12 +20,12 @@ export default function Page() {
     const auth = useAuth(supabase)
     
     const fetchClients = async () => {
-        const { data } = await supabase.from("Clients").select("clientid").eq("userid", auth.userSession?.user.id)
-        setClients((data as any[]))
+        const { data } = await supabase.from("Clients").select("id, clientid, status, users").eq("clientid", auth.userInfo?.clientid)
+        setClients([data?.[0], ...(data?.[0]?.users??[] as any[])])
     }
 
     useEffect(()=>{
-        if(auth.isLoaded){
+        if(auth.isLoaded && auth.userInfo){
             fetchClients() 
         }
     }, [auth.isLoaded])
@@ -34,20 +34,21 @@ export default function Page() {
         auth.isLoaded && (clients??[]).length > 0?
             <div className="absolute w-full h-full flex flex-col">
                 <div className="h-[250px]">
-                    
+                    <Button onClick={()=>auth.SignOut()}>Выйти</Button>
                 </div>
                 <div className="w-full flex flex-wrap gap-2 justify-center">                    
                     {clients.map(client=>{
                         return(
-                            <Card onClick={()=>{
+                            <Card onClick={async ()=>{
+                                const status = await supabase.from("Clients").select("status").eq("clientid", client.clientid).then(client=>client?.data?.[0]?.status)
                                 window.location.hash = (()=>{
                                     const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
-                                    hashArray.push(auth.userMetadata?`client${client.clientid}_modal`:"auth_modal")
+                                    hashArray.push(status == "import"?`import${client?.clientid}_modal`:"auth_modal")
                                     return hashArray.join("&")
                                 })()
                             }} className={cn("cursor-pointer hover:border-dashed border-solid border-2 border-indigo-600 rounded-[60px] w-[380px] h-[200px]", "", { 'opacity-30': false })}>
                                 <CardHeader>
-                                    <CardTitle className="gradient-text text-[16pt]">Клиент {client.clientid}</CardTitle>
+                                    <CardTitle className="gradient-text text-[16pt]">Клиент {client?.id}</CardTitle>
                                     <CardDescription>
                                         Нажмите чтобы узнать подронбности.
                                     </CardDescription>
@@ -58,7 +59,7 @@ export default function Page() {
                     <Card onClick={()=>{
                         window.location.hash = (()=>{
                             const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
-                            hashArray.push(auth.userMetadata?`clientnew_modal`:"auth_modal")
+                            hashArray.push("auth_modal")
                             return hashArray.join("&")
                         })()
                     }} className={cn("cursor-pointer hover:border-dashed border-solid border-2 border-indigo-600 rounded-[60px] w-[380px] h-[200px]", "", { 'opacity-30': false })}>
@@ -78,7 +79,7 @@ export default function Page() {
                 <Button disabled={!auth.isLoaded} onClick={()=>{
                     if(auth.isLoaded)window.location.hash = (()=>{
                         const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
-                        hashArray.push(auth.userMetadata?"clientnew_modal":"auth_modal")
+                        hashArray.push("auth_modal")
                         return hashArray.join("&")
                     })()
                 }} variant="outline" className="h-[50px] bg-green-400 text-white flex hover:bg-green-500 hover:text-gray-100">

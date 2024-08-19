@@ -1,17 +1,14 @@
 import { useState, useEffect } from "react"
-import { useOnceCall } from "@/components/hooks/useOnceCall"
+import { useCookies } from "react-cookie"
 
 export const useAuth = (supabase) => {
+    const [cookies, setCookie, removeCookie] = useCookies(['auth_info'])
     const [isAuth, setIsAuth] = useState(false)
-    const [userMetadata, setUserMetadata] = useState<any>(null)
-    const [userSession, setUserSession] = useState<any>(null)
+    const [userInfo, setUserInfo] = useState<any>(null)
     const [isLoaded, setIsLoaded] = useState(false)
 
     const Auth = async () => {
-        const metadata = await supabase?.auth.getUser()
-        const session = await supabase?.auth.getSession()
-        setUserSession(session.data.session)
-        setUserMetadata(metadata.data.user)
+        setUserInfo((await supabase.from("Clients").select().eq("clientid", cookies?.auth_info?.clientid))?.data[0]??null)
         setIsLoaded(true)
     }
 
@@ -20,11 +17,10 @@ export const useAuth = (supabase) => {
     }, [])
 
     const SignOut = async () => {
-        const { error } = await supabase.auth.signOut()
-        setIsAuth(false)
-        return { error }
+        removeCookie("auth_info")
+        window.location.href = "/"
     }
-    const SignUpWithEmail = async (email, password) => {
+/*    const SignInWithPhoneNumber = async (email, password) => {
         const { data, error } = await supabase.auth.signUp({
             email: email,
             password: password,
@@ -33,63 +29,48 @@ export const useAuth = (supabase) => {
             },
           })
         return {data, error}
-    }
-    const SignInWithEmail = async (email, password) => {
-        const { data, error } = await supabase.auth.signInWithPassword({
-            email: email,
-            password: password,
-          })
-        if(!error)setIsAuth(true)
-        return {data, error}
-    }
-    const SignInWithGoogle = async () => {
-        const { data, error } = await supabase.auth.signInWithOAuth({
-            provider: 'google',
-          })
-        if(!error)setIsAuth(true)
+    }*/
 
-        return {data, error}
+    const AccountLink = async ({id, clientid, pushname}) => {
+        if(userInfo){            
+            await (async ()=>{
+                const users = (await supabase.from("Clients").select("users").eq("id", userInfo.id))?.data[0]?.users??[]
+                await supabase.from("Clients").update({users: [...users, {id, clientid, pushname}]}).eq("id", userInfo.id)
+            })();
+            await (async ()=>{
+                const users = (await supabase.from("Clients").select("users").eq("id", id))?.data[0]?.users??[]
+                await supabase.from("Clients").update({users: [...users, {id: userInfo.id, clientid: userInfo.clientid, pushname: userInfo.pushname}]}).eq("id", id)
+            })();
+            window.location.href = "/"
+        }
     }
-    const SignInWithFacebook = async () => {
-        const { data, error } = await supabase.auth.signInWithOAuth({
-            provider: 'facebook',
-          })
-        if(!error)setIsAuth(true)
-        return {data, error}
+
+    const SignInWithID = async (id) => {
+        const { data } = await supabase.from("Clients").select().eq("id", id)
+        setCookie("auth_info", { clientid: data[0].clientid, status: "import", auth: true })
+        window.location.href = "/"
     }
-    const SignInWithTwitter = async () => {
-        const { data, error } = await supabase.auth.signInWithOAuth({
-            provider: 'twitter',
-          })
-        if(!error)setIsAuth(true)
-        return {data, error}
+
+    const SignUpWithID = async (clientid, id, pushname) => {
+        await supabase.from("Clients").upsert({clientid, id, pushname, status: "import"})
+        setCookie("auth_info", { clientid: clientid, status: "import", auth: true })
+        window.location.href = "/"
     }
-    const UpdatePassword = async (password) => {
-        const { data, error } = await supabase.auth.updateUser({ password: password })
-        return {data, error}
-    }
-    const ForgotYourPassword = async (email, redirectUrl) => {
-        const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: redirectUrl, 
-        })
-        return {data, error}
+
+    const CreateAccountWithID = async (clientid, id, pushname) => {
+        await supabase.from("Clients").upsert({clientid, id, pushname, status: "import"}).select()
     }
 
     return (
         {
-            SignOut,
-            SignUpWithEmail,
-            SignInWithEmail,
-            SignInWithGoogle,
-            SignInWithFacebook,
-            SignInWithTwitter,
-            UpdatePassword,
-            ForgotYourPassword,
-            Auth,
             isAuth,
-            userMetadata,
-            userSession,
-            isLoaded
+            SignUpWithID,
+            AccountLink,
+            CreateAccountWithID,
+            isLoaded,
+            userInfo,
+            SignInWithID,
+            SignOut
         }
     )
 }
