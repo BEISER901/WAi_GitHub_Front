@@ -38,15 +38,22 @@ export default function Page() {
                 </div>
                 <div className="w-full flex flex-wrap gap-2 justify-center">                    
                     {clients.map(client=>{
+
                         return(
                             <Card onClick={async ()=>{
-                                const status = await supabase.from("Clients").select("status").eq("clientid", client.clientid).then(client=>client?.data?.[0]?.status)
                                 window.location.hash = (()=>{
                                     const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
-                                    hashArray.push(status == "import"?`import${client?.clientid}_modal`:"auth_modal")
+                                    hashArray.push({"import": `import${client?.clientid}_modal`, "ready": `client${client?.clientid}_modal`}[client?.status]??`auth${client?.clientid}_modal`)
                                     return hashArray.join("&")
                                 })()
-                            }} className={cn("cursor-pointer hover:border-dashed border-solid border-2 border-indigo-600 rounded-[60px] w-[380px] h-[200px]", "", { 'opacity-30': false })}>
+                            }} className={cn("cursor-pointer hover:border-dashed border-solid border-2 border-indigo-600 rounded-[60px] w-[380px] h-[200px]", {"ready": "border-green-500", "import": "border-yellow-500", "starting": "Запуск...", "qr": "border-red-500"}[client?.status], { 'opacity-30': false })}>
+                                <div className="w-full flex justify-end h-[10px]">
+                                    <div className={`rounded-lg text-white p-[10px] flex justify-center items-center ${{"ready": "bg-green-400", "import": "bg-yellow-400", "starting": "Запуск...", "qr": "bg-red-500"}[client?.status]??""}`}>
+                                        <p>
+                                            {{"ready": "Запущен", "import": "Импорт чатов", "starting": "Запуск...", "qr": "Ошибка аутефикации"}[client?.status]??"Неизвестный"}
+                                        </p>
+                                </div>
+                                </div>
                                 <CardHeader>
                                     <CardTitle className="gradient-text text-[16pt]">Клиент {client?.id}</CardTitle>
                                     <CardDescription>

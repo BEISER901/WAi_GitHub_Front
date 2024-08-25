@@ -8,7 +8,7 @@ export const useAuth = (supabase) => {
     const [isLoaded, setIsLoaded] = useState(false)
 
     const Auth = async () => {
-        setUserInfo((await supabase.from("Clients").select().eq("clientid", cookies?.auth_info?.clientid))?.data[0]??null)
+        setUserInfo((await supabase.from("Clients").select().eq("clientid", cookies?.auth_info?.clientid))?.data?.[0]??null)
         setIsLoaded(true)
     }
 
@@ -20,16 +20,16 @@ export const useAuth = (supabase) => {
         removeCookie("auth_info")
         window.location.href = "/"
     }
-/*    const SignInWithPhoneNumber = async (email, password) => {
-        const { data, error } = await supabase.auth.signUp({
-            email: email,
-            password: password,
-            options: {
-                emailRedirectTo: 'https://example.com/welcome',
-            },
-          })
-        return {data, error}
-    }*/
+
+    const ClientInfoById = async (clientid) => {
+        return await supabase.from("Clients").select().eq("clientid", clientid)
+    }
+
+    const SetStatusByClientID = async (clientid, status) => {
+        await supabase.from("Clients").update({ status }).eq("clientid", clientid)
+        setCookie("auth_info", { ...cookies.auth_info, status })
+        window.location.href = "/"
+    }
 
     const AccountLink = async ({id, clientid, pushname}) => {
         if(userInfo){            
@@ -61,6 +61,10 @@ export const useAuth = (supabase) => {
         await supabase.from("Clients").upsert({clientid, id, pushname, status: "import"}).select()
     }
 
+    const ChangeActiveClientByID = async (clientid, change) => {
+        await supabase.from("Clients").update({active: change}).eq("clientid", clientid)
+    }
+
     return (
         {
             isAuth,
@@ -70,7 +74,10 @@ export const useAuth = (supabase) => {
             isLoaded,
             userInfo,
             SignInWithID,
-            SignOut
+            SignOut,
+            SetStatusByClientID,
+            ChangeActiveClientByID,
+            ClientInfoById
         }
     )
 }
