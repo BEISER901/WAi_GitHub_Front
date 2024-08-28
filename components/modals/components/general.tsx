@@ -112,7 +112,7 @@ const Chat = ({chat, setChats, idx, clientid}) => {
 export function General({ setChats, chats, auth, supabase, setLoading, loading, clientActive, setClientActive, clientid }) {
 	useEffect(()=>{
         if(auth.isLoaded && clientid){       
-            supabase.from("AI_Examples").select("dont_follow_chats").eq("clientid", auth.userInfo.clientid).then(({ data })=>{            
+            supabase.from("AI_Examples").select("dont_follow_chats").eq("clientid", clientid).then(({ data })=>{            
                 fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${clientid}/chats`, {
                     method: "post",
                     body: JSON.stringify({ filter: /*data?.[0]?.dont_follow_chats*/[] }),

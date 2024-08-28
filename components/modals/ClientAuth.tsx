@@ -63,13 +63,13 @@ export const ClientAuth = ({ auth, supabase }) =>{
 /*        setIsLoading(window.location.hash.split("auth")[1].split("_modal")[0] != "")*/
         if(window.location.hash.split("auth")[1].split("_modal")[0] != "")setClientInfo(clientInfo=>({...clientInfo, id: window.location.hash.split("auth")[1].split("_modal")[0] }))
         fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${window.location.hash.split("auth")[1].split("_modal")[0]!=""? window.location.hash.split("auth")[1].split("_modal")[0]: cookies?.current_client?.id?cookies?.current_client?.id:"auto"}`).then(async res=>res.json()).then(res=>{
-            setCookie("current_client", { id: res?.id, status: "-", auth: false })
-            console.log(res.status)
+            console.log(res)
+            if(window.location.hash.split("auth")[1].split("_modal")[0] == "")setCookie("current_client", { id: res?.id, status: "-", auth: false })
             switch(res.status){
                 case "loading":
                     setIsLoading(true)
                     setClientInfo(info=>({...info, qr: res.qr??null, id: res.id??null, loading: true}))
-                    setCookie("current_client", { id: res?.id, status: "loading", auth: true })
+                    if(window.location.hash.split("auth")[1].split("_modal")[0] == "")setCookie("current_client", { id: res?.id, status: "loading", auth: true })
                 break
                 case "qr":
                     setClientInfo(info=>({...info, qr: res.qr??null, loading: false}))
@@ -84,6 +84,7 @@ export const ClientAuth = ({ auth, supabase }) =>{
                         return
                     }
                     fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${res.id}/info`).then(res=>res.json()).then(async info=>{
+                        if(window.location.hash.split("auth")[1].split("_modal")[0] == "")removeCookie("current_client")
                         if(auth.userInfo){
                             await auth.CreateAccountWithID(res.id, info.wid.user, info.pushname)
                             await auth.AccountLink({clientid: res.id, id: info.wid.user, pushname: info.pushname})
@@ -92,7 +93,6 @@ export const ClientAuth = ({ auth, supabase }) =>{
                         }
                         setIsLoading(false)
                         setClientInfo(info=>({...info, loading: false}))
-                        if(window.location.hash.split("auth")[1].split("_modal")[0] == " ")removeCookie("current_client")
 /*                            window.location.hash = `import${res.id}_modal`*/
                     })
                 break
@@ -102,7 +102,7 @@ export const ClientAuth = ({ auth, supabase }) =>{
                     case "loading":
                         setIsLoading(true)
                         setClientInfo(info=>({...info, qr: res.qr??null, id: res.id??null, loading: true}))
-                        setCookie("current_client", { id: res?.id, status: "loading", auth: true })
+                        if(window.location.hash.split("auth")[1].split("_modal")[0] == "")setCookie("current_client", { id: res?.id, status: "loading", auth: true })
                     break
                     case "qr":
                         setClientInfo(info=>({...info, qr: res.qr??null, loading: false}))
@@ -110,6 +110,7 @@ export const ClientAuth = ({ auth, supabase }) =>{
                     break
                     case "ready":
                         fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${res.id}/info`).then(res=>res.json()).then(async info=>{
+                            if(window.location.hash.split("auth")[1].split("_modal")[0] == "")removeCookie("current_client")
                             if(window.location.hash.split("auth")[1].split("_modal")[0] != ""){
                                 await auth.SetStatusByClientID(res.id, "ready")
                                 setIsLoading(false)
@@ -124,7 +125,6 @@ export const ClientAuth = ({ auth, supabase }) =>{
                             }
                             setIsLoading(false)
                             setClientInfo(info=>({...info, loading: false}))
-                            if(window.location.hash.split("auth")[1].split("_modal")[0] == " ")removeCookie("current_client")
 /*                            window.location.hash = `import${res.id}_modal`*/
                         })
                     break

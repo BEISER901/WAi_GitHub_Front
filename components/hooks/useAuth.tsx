@@ -22,7 +22,7 @@ export const useAuth = (supabase) => {
     }
 
     const ClientInfoById = async (clientid) => {
-        return (await supabase.from("Clients").select().eq("clientid", clientid))?.data?.[0]
+        return (await supabase.from("Clients").select().eq("clientid", clientid))?.data?.[0]??{}
     }
 
     const SetStatusByClientID = async (clientid, status) => {
@@ -31,15 +31,16 @@ export const useAuth = (supabase) => {
         window.location.href = "/"
     }
 
-    const AccountLink = async ({id, clientid, pushname}) => {
+    const AccountLink = async ({id, clientid, pushname, status}) => {
         if(userInfo){            
             await (async ()=>{
                 const users = (await supabase.from("Clients").select("users").eq("id", userInfo.id))?.data[0]?.users??[]
-                await supabase.from("Clients").update({users: [...users, {id, clientid, pushname}]}).eq("id", userInfo.id)
+                const _clientInfo = await ClientInfoById(clientid)
+                await supabase.from("Clients").update({users: [...users, _clientInfo]}).eq("id", userInfo.id)
             })();
             await (async ()=>{
                 const users = (await supabase.from("Clients").select("users").eq("id", id))?.data[0]?.users??[]
-                await supabase.from("Clients").update({users: [...users, {id: userInfo.id, clientid: userInfo.clientid, pushname: userInfo.pushname}]}).eq("id", id)
+                await supabase.from("Clients").update({users: [...users, userInfo]}).eq("id", id)
             })();
             window.location.href = "/"
         }
@@ -47,18 +48,18 @@ export const useAuth = (supabase) => {
 
     const SignInWithID = async (id) => {
         const { data } = await supabase.from("Clients").select().eq("id", id)
-        setCookie("auth_info", { clientid: data[0].clientid, status: "import", auth: true })
+        setCookie("auth_info", { clientid: data[0].clientid, status: "ready", auth: true })
         window.location.href = "/"
     }
 
     const SignUpWithID = async (clientid, id, pushname) => {
-        await supabase.from("Clients").upsert({clientid, id, pushname, status: "import"})
-        setCookie("auth_info", { clientid: clientid, status: "import", auth: true })
+        await supabase.from("Clients").upsert({clientid, id, pushname, status: "ready"})
+        setCookie("auth_info", { clientid: clientid, status: "ready", auth: true })
         window.location.href = "/"
     }
 
     const CreateAccountWithID = async (clientid, id, pushname) => {
-        await supabase.from("Clients").upsert({clientid, id, pushname, status: "import"}).select()
+        await supabase.from("Clients").upsert({clientid, id, pushname, status: "ready"}).select()
     }
 
     const ChangeActiveClientByID = async (clientid, change) => {
