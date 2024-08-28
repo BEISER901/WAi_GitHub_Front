@@ -22,7 +22,7 @@ export const useAuth = (supabase) => {
     }
 
     const ClientInfoById = async (clientid) => {
-        return await supabase.from("Clients").select().eq("clientid", clientid)
+        return (await supabase.from("Clients").select().eq("clientid", clientid))?.data?.[0]
     }
 
     const SetStatusByClientID = async (clientid, status) => {

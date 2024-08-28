@@ -37,10 +37,10 @@ export default function Page() {
                     <Button onClick={()=>auth.SignOut()}>Выйти</Button>
                 </div>
                 <div className="w-full flex flex-wrap gap-2 justify-center">                    
-                    {clients.map(client=>{
+                    {clients.map((client, idx)=>{
 
                         return(
-                            <Card onClick={async ()=>{
+                            <Card key={idx} onClick={async ()=>{
                                 window.location.hash = (()=>{
                                     const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
                                     hashArray.push({"import": `import${client?.clientid}_modal`, "ready": `client${client?.clientid}_modal`}[client?.status]??`auth${client?.clientid}_modal`)
