@@ -11,74 +11,289 @@ import {
     CardFooter,
     CardDescription,
 } from "@/components/ui/card"
+import Image from "next/image"
 import { cn } from "@/lib/utils"
+import Loading from "./loading.jsx"
+
+const supabase = createClient();
+
+const Loader = async () => {
+    return(
+        <Loading title="Загрузка..."/>
+    )
+}
+
+const ClientCard = ({WaClient, idx, onClick}) => {
+    const [client, setClient] = useState(null)
+    const [loading, setLoading] = useState(false)
+
+    // style //
+    const [statusBackgroundColor, setStatusBackgroundColor] = useState("")
+    const [statusText, setStatusText] = useState("")
+    const [backgroundWebColor, setBackgroundWebColor] = useState("")
+    const [backgroundWebOpacity, setBackgroundWebOpacity] = useState("10")
+    const [cardBorderColor, setCardBorderColor] = useState("")
+    const [cardText, setCardText] = useState("")
+    const [cardClasses, setCardCardClasses] = useState("")
+    //////////
+
+    const [disabled, setDisable] = useState(false)
+
+    const setClientStyle = async (status, completed_stages) => {
+        setBackgroundWebColor("bg-gray-200") // default
+        setBackgroundWebOpacity("10") // default
+        setCardText("Нажмите чтобы узнать подробности") //default
+        setCardCardClasses("") // default
+        setDisable(false) // default
+        switch(status.clientProgressStatus){
+            case "authenticated":
+                if(!status?.recentMsgsSynced){
+                    setStatusBackgroundColor("bg-yellow-400")
+                    setStatusText("Синхронизация...")
+                    setCardBorderColor("border-yellow-500")
+                    setDisable(true)
+                    setCardText("Пожалуйста подождите это может занять некторое время...")
+                    break
+                }
+                if(!completed_stages?.trained){
+                    setStatusBackgroundColor("bg-yellow-400")
+                    setStatusText("Обработка данных...")
+                    setCardBorderColor("border-yellow-500")
+                    setCardText("Это может занять несколько минут после Вы можете начать работу с ботом.")
+                    setDisable(true)
+                    break
+                }                
+                if(!completed_stages?.actions_from_the_user){
+                    setStatusBackgroundColor("bg-yellow-400")
+                    setStatusText("Требуются действия")
+                    setCardBorderColor("border-yellow-500")
+                    setCardText("Нам нужна некторая информация от Вас, чтобы начать работу.")
+                    break
+                }
+                setStatusBackgroundColor("bg-green-400")
+                setStatusText("Запущен")
+                setCardBorderColor("border-green-500")
+            break
+            case "ready":
+                if(!status?.recentMsgsSynced){
+                    setStatusBackgroundColor("bg-yellow-400")
+                    setStatusText("Синхронизация...")
+                    setCardBorderColor("border-yellow-500")
+                    setDisable(true)
+                    setCardText("Пожалуйста подождите это может занять некторое время...")
+                    break
+                }
+                if(!completed_stages?.trained){
+                    setStatusBackgroundColor("bg-yellow-400")
+                    setStatusText("Обработка данных...")
+                    setCardBorderColor("border-yellow-500")
+                    setCardText("Это может занять несколько минут после Вы можете начать работу с ботом.")
+                    setDisable(true)
+                    break
+                }                
+                if(!completed_stages?.actions_from_the_user){
+                    setStatusBackgroundColor("bg-yellow-400")
+                    setStatusText("Требуются действия")
+                    setCardBorderColor("border-yellow-500")
+                    setCardText("Нам нужна некторая информация от Вас, чтобы начать работу.")
+                    break
+                }
+                setStatusBackgroundColor("bg-green-400")
+                setStatusText("Запущен")
+                setCardBorderColor("border-green-500")
+            break
+            case "qr":
+                setStatusBackgroundColor("bg-red-500")
+                setStatusText("Требуется повторный вход")
+                setCardBorderColor("border-red-500")
+                setCardText("Нажмите для входа")
+            break
+            case "-":
+                setStatusBackgroundColor("bg-red-500")
+                setStatusText("Не возможно подключиться")
+                setCardBorderColor("border-red-500")
+                setDisable(true)
+            break
+        }
+    }
+
+    const ClientsInfo = async () => {        
+        setLoading(true)
+        if(!WaClient)return
+        const completed_stages = await WaClient.getClientInfo("completed_stages").then(req=>req?.completed_stages);
+        setClient(WaClient)
+        if(WaClient?.status.clientProgressStatus == "ready"  || WaClient?.status.clientProgressStatus == "authenticated"  || WaClient?.status.clientProgressStatus === "qr" || WaClient?.status.clientProgressStatus === "requires_action" || WaClient?.status.clientProgressStatus === "-")setLoading(false)
+        setClientStyle(WaClient.status, completed_stages)
+        console.log(WaClient)
+        supabase
+          .channel('switch_completed_stages')
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'Clients', filter: `id=eq.${WaClient.userid}` }, payload => {
+            setClientStyle(WaClient?.status, payload.new.completed_stages)
+          })
+          .subscribe()
+
+        WaClient.on("status", async client=>{
+            const completed_stages = await WaClient.getClientInfo("completed_stages").then(req=>req?.completed_stages);
+            if(!client?.status)return
+            if(client?.status?.clientProgressStatus === "disconnected") setLoading(true)
+            if(client?.status?.clientProgressStatus === "ready" || client?.status?.clientProgressStatus === "authenticated" || client?.status.clientProgressStatus === "qr" || client.status?.clientProgressStatus === "qr" || client.status?.clientProgressStatus === "requires_action" || client.status?.clientProgressStatus === "-")setLoading(false)
+            setClient(client)
+
+            // Set style
+            setClientStyle(client.status, completed_stages)
+        })
+        window.WaClient = WaClient
+    }
+
+    useEffect(()=>{
+        ClientsInfo()
+    }, [WaClient])
+    return(
+        <Card disabled={disabled} onClick={()=>onClick(WaClient, disabled)} className={`cursor-pointer ${disabled?"opacity-50":"hover:border-dashed"} overflow-hidden border-solid border-2 border-indigo-600 rounded-[40px] rounded-br-none w-[380px] h-[200px] ${loading?"border-b-gray-400 border-l-gray-400 border-r-gray-300 border-t-gray-300":`${cardBorderColor} ${cardClasses}`}`}>
+            {
+                loading?
+                    <CardHeader className="h-full w-full flex justify-center items-center">
+                        <div className="mask-loader bg-liner-animation unanimate h-[200px] w-[200px] z-20 relativ"/>
+                    </CardHeader>
+                :
+                    <>
+                        <div className="z-20 relative w-full flex justify-end h-[10px]">
+                            <div className={`rounded-lg text-white p-[10px] flex justify-center items-center ${statusBackgroundColor}`}>
+                                <p>
+                                    {statusText}
+                                </p>
+                        </div>
+                        </div>
+                        <CardHeader className="z-20 relative">
+                            <CardTitle className="gradient-text text-[16pt]">Клиент {client?.userid}</CardTitle>
+                            <CardDescription>
+                                {cardText}
+                            </CardDescription>
+                        </CardHeader>
+                        <div className={`bg-web mt-[-100px] unanimate opacity-${backgroundWebOpacity} ${backgroundWebColor} unanimate`}/>
+                    </>
+            }
+        </Card>
+    )
+}
 
 export default function Page() {
     const [clients, setClients] = useState<any[]>([])
-
-    const supabase = createClient();
     const auth = useAuth(supabase)
     
     const fetchClients = async () => {
         const { data } = await supabase.from("Clients").select("id, clientid, status, users").eq("clientid", auth.userInfo?.clientid)
-        setClients([data?.[0], ...(data?.[0]?.users??[] as any[])])
+        const users = await Promise.all((data?.[0]?.users??[] as any[]).map(async user=>{
+            console.log(user)
+            return await auth.WAClients.find(client=>client.id == user.clientid).getClientInfo()
+        }))
+        setClients([data?.[0], ...(users as any[])])
     }
 
+
     useEffect(()=>{
-        if(auth.isLoaded && auth.userInfo){
+        if(auth.isLoaded && auth.userInfo && !!auth.WAClients.length){
             fetchClients() 
         }
-    }, [auth.isLoaded])
+    }, [auth.isLoaded, auth.WAClients])
+
+    if(!auth.isLoaded){
+        return(
+            <div/>
+        )
+    }
 
     return (
-        auth.isLoaded && (clients??[]).length > 0?
-            <div className="absolute w-full h-full flex flex-col">
-                <div className="h-[250px]">
-                    <Button onClick={()=>auth.SignOut()}>Выйти</Button>
-                </div>
-                <div className="w-full flex flex-wrap gap-2 justify-center">                    
-                    {clients.map((client, idx)=>{
-
-                        return(
-                            <Card key={idx} onClick={async ()=>{
+            auth.userInfo?
+            <div className="flex justify-center">          
+                <div className="absolute w-fit min-w-[900px] h-full flex flex-col">
+                    <div className="h-[100px] flex w-full">
+                        <div>
+                            <div className="ml-auto flex justify-center items-center h-[80px]">
+                                <Button onClick={()=>auth.SignOut()}>Выйти</Button>
+                            </div>
+                        </div>
+                        <div className="ml-auto mr-10 mt-5">
+                            <div className="ml-auto flex justify-center items-center h-[50px]">
+                                <p>{auth.userInfo.pushname}</p>
+                                <Image width={50} height={50} className="rounded-full" src="/default_user.jpg" alt=""/>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="w-full flex flex-col">  
+                        <div className="w-full flex mb-5 justify-start">
+                            <div className="w-fit h-fit pr-5 border-r-2">   
+                                <ClientCard onClick={async (WaClient, disabled)=>{
+                                        const client = auth.WAClients[0]
+                                        if(disabled)return;
+                                        const completed_stages = await WaClient.getClientInfo("completed_stages").then(req=>req?.completed_stages);
+                                        switch(true){
+                                            case WaClient?.status?.clientProgressStatus == "qr":
+                                                window.location.hash = (()=>{
+                                                    const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
+                                                    hashArray.push({"import": `import${client?.id}_modal`, "authenticated": `client${client?.id}_modal`}[client?.status?.clientProgressStatus]??`auth${client?.id}_modal`)
+                                                    return hashArray.join("&")
+                                                })()
+                                            break
+                                            case !completed_stages?.actions_from_the_user:
+                                                window.location.href = "/init/"+WaClient.id
+                                            break 
+                                            default:
+                                                window.location.hash = (()=>{
+                                                    const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
+                                                    hashArray.push({"import": `import${client?.id}_modal`, "authenticated": `client${client?.id}_modal`}[client?.status?.clientProgressStatus]??`auth${client?.id}_modal`)
+                                                    return hashArray.join("&")
+                                                })()
+                                            break
+                                        }
+                                    }} WaClient={auth.WAClients[0]}/>                                 
+                            </div>
+                            <div className="h-full p-5 grow">
+                                <div className="h-full break-words w-[400px] text-gray-700">
+                                    Добро пожаловать в Ваш аккаунт WAi! Вы можете привязать новый аккаунт к текущему чтобы управлять ими отсюда. 
+                                </div>
+                            </div>
+                        </div>    
+                        {
+                            !clients.filter((_,index)=>index!=0).length?
+                                <div className="w-full flex justify-center text-center p-5">
+                                    <div className="w-[450px] text-gray-700">
+                                        У Вас не привязан не один аккаунт WAi добавьте или создайте его, нажав на кнопку "Добавить новый клиент"
+                                    </div>
+                                </div>
+                            :
+                                <div className="w-full flex justify-center text-center p-5">
+                                    <div className="w-[450px] text-gray-700">
+                                        Переключитесь на другой аккаунт нажав на него:
+                                    </div>
+                                </div>
+                        }                        
+                        <div className="w-full flex flex-wrap gap-2 justify-center">                            
+                            {auth.WAClients.slice(1).map((client, idx)=>{
+                                return(
+                                    <ClientCard onClick={(WaClient, disabled)=>{
+                                        auth.signIn(client)
+                                    }} WaClient={client}/>
+                                )
+                            })}
+                            <Card onClick={()=>{
                                 window.location.hash = (()=>{
                                     const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
-                                    hashArray.push({"import": `import${client?.clientid}_modal`, "ready": `client${client?.clientid}_modal`}[client?.status]??`auth${client?.clientid}_modal`)
+                                    hashArray.push("auth_modal")
                                     return hashArray.join("&")
                                 })()
-                            }} className={cn("cursor-pointer hover:border-dashed border-solid border-2 border-indigo-600 rounded-[60px] w-[380px] h-[200px]", {"ready": "border-green-500", "import": "border-yellow-500", "starting": "Запуск...", "qr": "border-red-500"}[client?.status], { 'opacity-30': false })}>
-                                <div className="w-full flex justify-end h-[10px]">
-                                    <div className={`rounded-lg text-white p-[10px] flex justify-center items-center ${{"ready": "bg-green-400", "import": "bg-yellow-400", "starting": "Запуск...", "qr": "bg-red-500"}[client?.status]??""}`}>
-                                        <p>
-                                            {{"ready": "Запущен", "import": "Импорт чатов", "starting": "Запуск...", "qr": "Ошибка аутефикации"}[client?.status]??"Неизвестный"}
-                                        </p>
-                                </div>
-                                </div>
-                                <CardHeader>
-                                    <CardTitle className="gradient-text text-[16pt]">Клиент {client?.id}</CardTitle>
-                                    <CardDescription>
-                                        Нажмите чтобы узнать подронбности.
-                                    </CardDescription>
-                                </CardHeader>
+                            }} className={cn("cursor-pointer hover:border-dashed border-solid border-2 border-gray-400 rounded-[60px] w-[380px] h-[200px]", "", { 'opacity-30': false })}>
+                                <CardTitle className="gradient-text text-[16pt] w-full flex justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="100px" height="100px" viewBox="0 0 24 24" fill="none">
+                                        <path d="M15 12H12M12 12H9M12 12V9M12 12V15M17 21H7C4.79086 21 3 19.2091 3 17V7C3 4.79086 4.79086 3 7 3H17C19.2091 3 21 4.79086 21 7V17C21 19.2091 19.2091 21 17 21Z" stroke="gray" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </CardTitle>
+                                <CardDescription className="text-center">
+                                    Добавить новый клиент.
+                                </CardDescription>
                             </Card>
-                        )
-                    })}
-                    <Card onClick={()=>{
-                        window.location.hash = (()=>{
-                            const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
-                            hashArray.push("auth_modal")
-                            return hashArray.join("&")
-                        })()
-                    }} className={cn("cursor-pointer hover:border-dashed border-solid border-2 border-indigo-600 rounded-[60px] w-[380px] h-[200px]", "", { 'opacity-30': false })}>
-                        <CardTitle className="gradient-text text-[16pt] w-full flex justify-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="100px" height="100px" viewBox="0 0 24 24" fill="none">
-                                <path d="M15 12H12M12 12H9M12 12V9M12 12V15M17 21H7C4.79086 21 3 19.2091 3 17V7C3 4.79086 4.79086 3 7 3H17C19.2091 3 21 4.79086 21 7V17C21 19.2091 19.2091 21 17 21Z" stroke="gray" stroke-width="2" stroke-linecap="round"/>
-                            </svg>
-                        </CardTitle>
-                        <CardDescription className="text-center">
-                            Добавить новый клиент.
-                        </CardDescription>
-                    </Card>
+                        </div>          
+                    </div>
                 </div>
             </div>
         :

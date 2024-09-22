@@ -2,20 +2,64 @@
 @tailwind components;
 @tailwind utilities;
 
-html,body {
-    -webkit-overflow-scrolling : touch !important;
-}
-
-html {
-    overflow: auto !important;
-}
-
 body {
     overflow: hidden !important;
 }
 
 body > section {
   overflow-x: hidden;
+}
+
+.mask-loader {
+  mask-image: url(loader_black.gif);
+  mask-size:contain;
+  
+  mask-position:center;
+  mask-repeat:no-repeat;
+}
+
+@keyframes showElement {
+  0% {opacity: 0; margin-top: -100px}
+}
+*:not(.unanimate *):not(.unanimate) {
+  animation: showElement 0.2s forwards;
+}
+
+@keyframes unshowElement {
+  0% {opacity: 1; visibility: visible; display: block;}
+  99% {opacity: 0; transform: scale(0);}
+  100% {
+    visibility: hidden;
+    display: none;
+  }
+}
+
+.hidden {
+  animation: unshowElement 0.4s forwards;
+}
+
+@keyframes background {
+  50% {
+    background: skyblue;
+    box-shadow: 0 -200px 100px -100px rgb(112, 120, 143) inset;
+    background: rgb(112, 120, 143);
+  }
+}
+
+.bg-web {
+  content: "";
+  display: block;
+  position: relative;
+  float: left;
+  width: 500px;
+  height: 500px;
+  box-shadow: 0 -200px 100px -120px crimson inset;
+  mask: url(/bg-web.svg);
+}
+
+.bg-neon {
+  color: white;
+  background: linear-gradient(360deg, rgb(32.599, 5.071, 154.3) 0%, rgb(104.5, 0, 127.5) 100%)
 }
 
 @layer base {
@@ -121,6 +165,10 @@ webkit-background-clip: text;
 .draganddrop-hover:hover .delete_overlay_draganddrop {
   visibility: visible;
   position: relative;
+}
+
+.bg-liner-animation {
+  animation: background 3s infinite alternate;
 }
 
 .baner-files {
@@ -304,4 +352,11 @@ div:has(> .delete_overlay):hover  .delete_overlay{
 .tooltip:hover .tooltiptext {
   visibility: visible;
   opacity: 0.5;
+}
+
+[contenteditable=true]:empty:not(:focus):before{
+  content:attr(data-ph);
+  color:grey;
+  font-style:italic;
+  overflow-y: hidden;
 }

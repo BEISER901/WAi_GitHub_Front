@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
+import { AuthProvider } from "@/components/auth-provider"
 
 const diatype = localFont({
     src: '../public/ABCDiatype-Regular.woff2',
@@ -36,9 +37,11 @@ export default function RootLayout({
                     defaultTheme="light"
                     disableTransitionOnChange
                 >
-                    <ClientDialogs/>
-                    <Toaster />
-                    {children}
+                    <AuthProvider>                        
+                        <ClientDialogs/>
+                        <Toaster />
+                        {children}
+                    </AuthProvider>
                 </ThemeProvider>
             </body>
         </html>

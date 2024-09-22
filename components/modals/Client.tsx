@@ -32,7 +32,7 @@ const hashclientid = () => window.location.hash.split("client")?.[1]?.split("_mo
 export function Client ({ auth, supabase }) {
     const { hash } = useHash()
     const [chats, setChats] = useState<any[]>([])
-    const [loading, setLoading] = useState({ text: "Пожалуйста подождите...", isloading: true })
+    const [loading, setLoading] = useState({ text: "Загрузка клиента...", isloading: true })
     const [clientActive, setClientActive] = useState(true)
 
     useEffect(()=>{
@@ -66,7 +66,7 @@ export function Client ({ auth, supabase }) {
 
     const Overlay = () => 
         <div className="absolute flex w-full mt-[-20px] ml-[10px]">
-            <div className="tooltip">                    
+            <div className="tooltip">                  
                 {
                     clientActive?
                         <Button className="text-[13px] p-[5px] h-[30px] w-[30px] bg-green-500 hover:bg-opacity-75 hover:bg-green-500" onClick={async ()=>{
@@ -84,7 +84,7 @@ export function Client ({ auth, supabase }) {
         </div>
 
     return(   
-        <DialogContent className={loading.isloading?"flex flex-col justify-center items-center max-w-[250px] md:max-w-[250px] h-[250px]":"flex flex-col items-center"}>
+        <DialogContent className={loading.isloading?"overflow-hidden outline-none flex flex-col justify-center items-center max-w-[250px] md:max-w-[250px] h-[250px]":"flex flex-col items-center max-w-full lg:w-fit max-h-[100vh]"}>
             {
                 !loading.isloading?
                     <>

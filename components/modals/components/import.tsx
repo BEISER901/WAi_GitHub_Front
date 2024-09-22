@@ -56,7 +56,7 @@ if(typeof window !== "undefined"){
             if(n.isIntersecting){
                 if(!n.target.classList.contains("loaded")){
                     const url = (await fetch(n.target["data-url-fetch"]).then(data=>data.json()))?.url
-                    if(url!=""){
+                    if(url && url!=""){
                         (n.target as HTMLImageElement).src = url
                     }  
                     n.target.classList.add("loaded")
@@ -72,7 +72,7 @@ const Chat = ({chat, setChats, idx, clientid}) => {
     return (
         <div onClick={()=>{
             setChats(chats=>chats.map((chat, oldIdx)=>(oldIdx==idx?{...chat, isChecked: !chat.isChecked}:chat)))
-        }} className={`items-top h-[50px] p-2 pl-0 flex items-center space-x-2 cursor-pointer w-full ${chat.isChecked?"":"opacity-50"}`}>
+        }} className={`items-top h-[50px] p-2 pl-0 flex items-center space-x-2 cursor-pointer w-full unanimate ${chat.isChecked?"":"opacity-50"}`}>
             <div className="h-[40px] w-[40px] relative">
                 <Image className="rounded-full" ref={ref=>{
                     if(ref){
@@ -117,7 +117,7 @@ export function Import ({ setChats, chats, auth, supabase, setLoading, loading, 
         loading.isloading?
             <>
                 <img className="w-[200px]" src="/loading.gif" alt=""/>
-                <DialogDescription className="w-full text-center">
+                <DialogDescription className="overflow-hidden w-full text-center">
                     {loading.text}
                 </DialogDescription> 
             </>
@@ -136,7 +136,7 @@ export function Import ({ setChats, chats, auth, supabase, setLoading, loading, 
                     })
                     .then(res=>res.json())
                     .then(async info=>{
-                        await auth.SetStatusByClientID(info.id, "ready")
+                        await auth.SetStatusByClientID(info.id, "authenticated")
                         setLoading(loadingInfo=>({...loadingInfo, isloading: false}))
                     })            
                 }}>
