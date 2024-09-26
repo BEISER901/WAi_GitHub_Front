@@ -81,7 +81,7 @@ export function AuthProvider(
                             ) // Add new client
                         }else{
                             if(data[0].clientid != client.id)
-                                client.removeClient()
+                                await client.removeClient()
                         }
                         signIn(client.userid, null /*without token*/) // save auth
                         client.emit("auth_success", getAuthInfo("*"))
@@ -100,7 +100,7 @@ export function AuthProvider(
                             ) // Add new client
                         }else{
                             if(data[0].clientid != client.id)
-                                client.removeClient()
+                                await client.removeClient()
                         }
 
                         // linking accounts
