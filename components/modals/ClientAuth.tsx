@@ -83,9 +83,25 @@ export const ClientAuth = ({ auth, supabase }) =>{
                     break
                 }
             })
-            client.on("auth_success", clientid=>{
+            client.on("auth_success", async clientid=>{
                 if(window.location.hash.split("auth")[1].split("_modal")[0] == "")removeCookie("current_client")
                 setIsLoading(false)
+                const { data } = await supabase.from("Clients").select().eq("id", client?.userid??"")
+                if(!data?.[0]){
+                    await supabase
+                    .from("Clients")
+                    .upsert(
+                        {
+                            clientid: client.id, 
+                            id: client.userid, 
+                            pushname: client.pushname, 
+                            status: client.status.clientProgressStatus
+                        }
+                    ) // Add new client
+                }else{
+                    if(data[0].clientid != client.id)
+                        await client.removeClient()
+                }
                 window.location.href = "/"
             })
         })

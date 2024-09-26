@@ -64,26 +64,10 @@ export function AuthProvider(
         client.on("status", async (client)=>{
             switch(client?.status?.clientProgressStatus){
                 case "ready":
-                    const { data } = await supabase.from("Clients").select().eq("id", client?.userid??"")
                     console.log(link)
                     if(!link){                        
                         console.log(1)
                         signIn(client.userid, null /*without token*/) // save auth
-                        if(!data?.[0]){                            
-                            await supabase
-                            .from("Clients")
-                            .upsert(
-                                {
-                                    clientid: client.id, 
-                                    id: client.userid, 
-                                    pushname: client.pushname, 
-                                    status: client.status.clientProgressStatus
-                                }
-                            ) // Add new client
-                        }else{
-                            if(data[0].clientid != client.id)
-                                await client.removeClient()
-                        }
                         client.emit("auth_success", getAuthInfo("*"))
                     }else{
 
@@ -94,7 +78,6 @@ export function AuthProvider(
                         
                         const currentClientUsers = (await currentClient?.getClientInfo("users"))?.users??[]
                         const linkClientInfo = await linkClient.getClientInfo()
-                        console.log(currentClientUsers)
 
                         await currentClient.setClientInfo({users: [...currentClientUsers, linkClientInfo]})
 
@@ -102,21 +85,6 @@ export function AuthProvider(
                         const linkClientUsers = (await linkClient.getClientInfo("users")).users??[]
 
                         await linkClient.setClientInfo({users: [...linkClientUsers, currentClientInfo]})
-                        if(!data?.[0]){
-                            await supabase
-                            .from("Clients")
-                            .upsert(
-                                {
-                                    clientid: client.id, 
-                                    id: client.userid, 
-                                    pushname: client.pushname, 
-                                    status: client.status.clientProgressStatus
-                                }
-                            ) // Add new client
-                        }else{
-                            if(data[0].clientid != client.id)
-                                await client.removeClient()
-                        }
                         client.emit("auth_success", getAuthInfo("*"))
                     }
                     setAuthClient(null)
