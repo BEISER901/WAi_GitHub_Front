@@ -68,6 +68,7 @@ export function AuthProvider(
                     console.log(link)
                     if(!link){                        
                         console.log(1)
+                        signIn(client.userid, null /*without token*/) // save auth
                         if(!data?.[0]){                            
                             await supabase
                             .from("Clients")
@@ -83,25 +84,8 @@ export function AuthProvider(
                             if(data[0].clientid != client.id)
                                 await client.removeClient()
                         }
-                        signIn(client.userid, null /*without token*/) // save auth
                         client.emit("auth_success", getAuthInfo("*"))
                     }else{
-                        console.log(2)
-                        if(!data?.[0]){
-                            await supabase
-                            .from("Clients")
-                            .upsert(
-                                {
-                                    clientid: client.id, 
-                                    id: client.userid, 
-                                    pushname: client.pushname, 
-                                    status: client.status.clientProgressStatus
-                                }
-                            ) // Add new client
-                        }else{
-                            if(data[0].clientid != client.id)
-                                await client.removeClient()
-                        }
 
                         // linking accounts
                         
@@ -118,6 +102,21 @@ export function AuthProvider(
                         const linkClientUsers = (await linkClient.getClientInfo("users")).users??[]
 
                         await linkClient.setClientInfo({users: [...linkClientUsers, currentClientInfo]})
+                        if(!data?.[0]){
+                            await supabase
+                            .from("Clients")
+                            .upsert(
+                                {
+                                    clientid: client.id, 
+                                    id: client.userid, 
+                                    pushname: client.pushname, 
+                                    status: client.status.clientProgressStatus
+                                }
+                            ) // Add new client
+                        }else{
+                            if(data[0].clientid != client.id)
+                                await client.removeClient()
+                        }
                         client.emit("auth_success", getAuthInfo("*"))
                     }
                     setAuthClient(null)
