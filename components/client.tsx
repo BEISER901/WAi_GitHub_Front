@@ -38,7 +38,7 @@ class Client extends EventEmitter {
         const client = (this as any);
         const callback = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${client.id}`, {
             method: "delete"
-        }).then(res=>res.json())
+        })
         client.emit("removed", this)
         this._reset()
     }
