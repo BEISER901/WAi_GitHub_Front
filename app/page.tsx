@@ -19,12 +19,12 @@ const supabase = createClient();
 
 const Loader = async () => {
     return(
-        <Loading title="Загрузка..."/>
+        <Loading />
     )
 }
 
-const ClientCard = ({WaClient, idx, onClick}) => {
-    const [client, setClient] = useState(null)
+const ClientCard = ({WaClient, onClick}) => {
+    const [client, setClient] = useState<any>(null)
     const [loading, setLoading] = useState(false)
 
     // style //
@@ -142,7 +142,6 @@ const ClientCard = ({WaClient, idx, onClick}) => {
             // Set style
             setClientStyle(client.status, completed_stages)
         })
-        window.WaClient = WaClient
     }
 
     useEffect(()=>{
@@ -179,7 +178,7 @@ const ClientCard = ({WaClient, idx, onClick}) => {
 
 export default function Page() {
     const [clients, setClients] = useState<any[]>([])
-    const auth = useAuth(supabase)
+    const auth = useAuth()
     
     const fetchClients = async () => {
         const { data } = await supabase.from("Clients").select("id, clientid, status, users").eq("clientid", auth.userInfo?.clientid)
@@ -241,7 +240,7 @@ export default function Page() {
                                             default:
                                                 window.location.hash = (()=>{
                                                     const hashArray = window.location.hash.replace("#", "").split("&").filter(el=>el!='')
-                                                    hashArray.push({"import": `import${client?.id}_modal`, "authenticated": `client${client?.id}_modal`}[client?.status?.clientProgressStatus]??`auth${client?.id}_modal`)
+                                                    hashArray.push(`client${client?.id}_modal`)
                                                     return hashArray.join("&")
                                                 })()
                                             break

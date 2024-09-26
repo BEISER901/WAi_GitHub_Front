@@ -21,7 +21,7 @@ import { Client } from "@/components/modals/Client"
 
 export function ClientDialogs () {
     const supabase = createClient();
-    const auth = useAuth(supabase)
+    const auth = useAuth()
     const { hash } = useHash()
     return(   
         <Suspense>

@@ -3,11 +3,11 @@ import Client from "@/components/client"
 import { createContext, useState, useEffect, useContext } from "react"
 import { useCookies } from "react-cookie"
 import { createClient } from '@/utils/supabase/client'
-import { AuthUtil } from '@/utils/auth/auth-util.tsx'
+import { AuthUtil } from '@/utils/auth/auth-util'
 
 const supabase = createClient();
 
-export const AuthContext = createContext()
+export const AuthContext = createContext<any>(null)
 
 export function AuthProvider(
 	{
@@ -31,16 +31,16 @@ export function AuthProvider(
         setUserInfo(currentUserInfo)
         var usersLinked = [currentUserInfo, ...(currentUserInfo?.users??[])]
         setIsLoaded(true)
-        setWAClients(await Promise.all(usersLinked.map(async user=>{
+        setWAClients((await Promise.all(usersLinked.map(async user=>{
             if(!user)return
             const client = new Client(user.clientid, supabase, user.id);
             await client.initialize()
             client.once("removed", (client)=>{
-                setWAClients(clients=>clients.filter(_client=>_client.id != client.id));
+                setWAClients(clients=>clients.filter((_client:any)=>_client.id != client.id));
             })
-            await (new Promise((resolve)=>client.once("status", client=>client.status?resolve():null)))
+            await (new Promise((resolve)=>client.once("status", client=>client.status?resolve(null):null)))
             return client
-        })))
+        }))) as any)
     }
     
     useEffect(()=>{
@@ -49,12 +49,12 @@ export function AuthProvider(
 
     const signInWithQR = async (clientid, link=false) => {
         if(authClient){
-            const client = authClient
+            const client = (authClient as any)
             client.fetchStatus()
             return client
         }
-        var client = null
-        if(WAClients.some(client=>client.id==clientid)){
+        var client:any = null
+        if(WAClients.some((client:any)=>client.id==clientid)){
             client = WAClients.find(client=>clientid==clientid)
             await client.fetchStatus()
         }else{
@@ -68,7 +68,7 @@ export function AuthProvider(
                     console.log(link)
                     if(!link){                        
                         console.log(1)
-                        if(!data[0]){                            
+                        if(!data?.[0]){                            
                             await supabase
                             .from("Clients")
                             .upsert(
@@ -84,10 +84,10 @@ export function AuthProvider(
                                 client.removeClient()
                         }
                         signIn(client.userid, null /*without token*/) // save auth
-                        client.emit("auth_success", getAuthInfo())
+                        client.emit("auth_success", getAuthInfo("*"))
                     }else{
                         console.log(2)
-                        if(!data[0]){
+                        if(!data?.[0]){
                             await supabase
                             .from("Clients")
                             .upsert(
@@ -105,11 +105,10 @@ export function AuthProvider(
 
                         // linking accounts
                         
-                        console.log(WAClients, getAuthInfo("user_id"), WAClients.find(client=>getAuthInfo("user_id") == client.userid))
-                        const currentClient = WAClients.find(client=>getAuthInfo("user_id") == client.userid)
+                        const currentClient:any = WAClients.find((client:any)=>getAuthInfo("user_id") == client.userid)
                         const linkClient = client
                         
-                        const currentClientUsers = (await currentClient.getClientInfo("users")).users??[]
+                        const currentClientUsers = (await currentClient?.getClientInfo("users"))?.users??[]
                         const linkClientInfo = await linkClient.getClientInfo()
                         console.log(currentClientUsers)
 
@@ -119,7 +118,7 @@ export function AuthProvider(
                         const linkClientUsers = (await linkClient.getClientInfo("users")).users??[]
 
                         await linkClient.setClientInfo({users: [...linkClientUsers, currentClientInfo]})
-                        client.emit("auth_success", getAuthInfo())
+                        client.emit("auth_success", getAuthInfo("*"))
                     }
                     setAuthClient(null)
                 break
@@ -134,6 +133,10 @@ export function AuthProvider(
         window.location.href = "/"
     }
 
+    const getClient = (clientid) => {
+        return WAClients.find((client:any)=>client.id == clientid)
+    }
+
 	return (
 		<AuthContext.Provider value={
             {
@@ -143,6 +146,7 @@ export function AuthProvider(
                 SignOut,
                 WAClients,
                 signInWithQR,
+                getClient,
                 signIn: (client)=>{
                     signIn(client.userid, null)
                     window.location.reload()

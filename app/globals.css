@@ -6,6 +6,10 @@ body {
     overflow: hidden !important;
 }
 
+html {
+  height: 100vh;
+}
+
 body > section {
   overflow-x: hidden;
 }

@@ -34,14 +34,15 @@ export function Client ({ auth, supabase }) {
     const [chats, setChats] = useState<any[]>([])
     const [loading, setLoading] = useState({ text: "Загрузка клиента...", isloading: true })
     const [clientActive, setClientActive] = useState(true)
+    const [filterChecked, setFilterChecked] = useState(false)
 
     useEffect(()=>{
-        if(auth.isLoaded){
-            auth.ClientInfoById(hashclientid()).then(info=>{
-                setClientActive(info.active)
+        if(auth.isLoaded && auth.getClient(hashclientid())){
+            auth.getClient(hashclientid()).getClientInfo("active").then(({active})=>{
+                setClientActive(active)
             })
         }
-    }, [auth.isLoaded]) 
+    }, [auth.isLoaded, auth.WAClients]) 
 
     const Title = () =>
         <DialogTitle className="text-[13px] text-center">
@@ -58,7 +59,9 @@ export function Client ({ auth, supabase }) {
             }} className="w-[400px]">
                 <TabsList>
                     <TabsTrigger value="general">Общее</TabsTrigger>
-                    <TabsTrigger value="import">Импортирование чатов</TabsTrigger>
+                    <TabsTrigger value="" onClick={()=>{
+                        window.location.href="full-settings#questionnaire"
+                    }}>ИИ Анкета</TabsTrigger>
                     <TabsTrigger value="offonclient">Вкл./Выкл. клиент</TabsTrigger>
                 </TabsList>
             </Tabs>
@@ -95,7 +98,7 @@ export function Client ({ auth, supabase }) {
             }
             {
                 {
-                    general: <General {...{setChats, chats, auth, supabase, setLoading, loading, clientActive, setClientActive, clientid: hash.split("client")?.[1]?.split("_modal")?.[0] }}/>,
+                    general: <General {...{filterChecked, setFilterChecked, setChats, chats, auth, supabase, setLoading, loading, clientActive, setClientActive, clientid: hash.split("client")?.[1]?.split("_modal")?.[0] }}/>,
                     import: <Import {...{ setChats, chats, auth, supabase, setLoading, loading, clientid: hash.split("client")?.[1]?.split("_modal")?.[0] }}/>,
                     offonclient: <OffOnClient {...{ clientActive, setClientActive, auth, clientid: hash.split("client")?.[1]?.split("_modal")?.[0], setLoading, loading }}/>
                 }[hash.replace("#", "").split("&").filter(el=>el!='')[1]??"general"]
