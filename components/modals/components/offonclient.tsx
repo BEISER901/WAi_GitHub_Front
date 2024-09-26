@@ -9,7 +9,6 @@ import {
 
 export function OffOnClient({ clientActive, setClientActive, auth, clientid, setLoading, loading }){
     useEffect(()=>{
-    	console.log(123)
         if(clientid && auth.isLoaded){
         	setLoading(loadingInfo=>({...loadingInfo, isloading: false}))
         }
@@ -27,12 +26,12 @@ export function OffOnClient({ clientActive, setClientActive, auth, clientid, set
 			    {
 	                clientActive?
 	                    <Button className="text-[50px] p-[5px] h-[125px] w-[125px] bg-green-500 hover:bg-opacity-75 hover:bg-green-500" onClick={async ()=>{
-	                        await auth.ChangeActiveClientByID(window.location.hash.split("client")[1].split("_modal")[0], false)
+	                        await auth.getClient(clientid).setClientInfo({active:false})
 	                        setClientActive(false)
 	                    }}><Power size={64} /></Button>
 	                :
 	                    <Button className="text-[50px] p-[5px] h-[125px] w-[125px] bg-red-500 hover:bg-opacity-75 hover:bg-red-500" onClick={async ()=>{
-	                        await auth.ChangeActiveClientByID(window.location.hash.split("client")[1].split("_modal")[0], true)
+	                        await auth.getClient(clientid).setClientInfo({active:true})
 	                        setClientActive(true)
 	                    }}><Power size={64} /></Button>
 	            }
