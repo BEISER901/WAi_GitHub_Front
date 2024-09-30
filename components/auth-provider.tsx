@@ -63,6 +63,32 @@ export function AuthProvider(
         }
         client.on("status", async (client)=>{
             switch(client?.status?.clientProgressStatus){
+                case "authenticated":
+                    console.log(link)
+                    if(!link){                        
+                        console.log(1)
+                        signIn(client.userid, null /*without token*/) // save auth
+                        client.emit("auth_success", getAuthInfo("*"))
+                    }else{
+
+                        // linking accounts
+                        
+                        const currentClient:any = WAClients.find((client:any)=>getAuthInfo("user_id") == client.userid)
+                        const linkClient = client
+                        
+                        const currentClientUsers = (await currentClient?.getClientInfo("users"))?.users??[]
+                        const linkClientInfo = await linkClient.getClientInfo()
+
+                        await currentClient.setClientInfo({users: [...currentClientUsers, linkClientInfo]})
+
+                        const currentClientInfo = await currentClient.getClientInfo()
+                        const linkClientUsers = (await linkClient.getClientInfo("users")).users??[]
+
+                        await linkClient.setClientInfo({users: [...linkClientUsers, currentClientInfo]})
+                        client.emit("auth_success", getAuthInfo("*"))
+                    }
+                    setAuthClient(null)
+                break
                 case "ready":
                     console.log(link)
                     if(!link){                        
