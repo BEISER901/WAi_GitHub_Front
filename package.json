@@ -74,6 +74,7 @@
     "typescript": "5.5.3",
     "use-sound": "^4.0.1",
     "vaul": "^0.9.0",
+    "ws": "^8.18.0",
     "zod": "^3.22.2"
   },
   "devDependencies": {
@@ -84,5 +85,8 @@
   },
   "main": "index.js",
   "repository": "https://github.com/iiskakov/zanzam-front.git",
-  "author": "BEISER901 <75673468+BEISER901@users.noreply.github.com>"
+  "author": "BEISER901 <75673468+BEISER901@users.noreply.github.com>",
+  "optionalDependencies": {
+    "utf-8-validate": "^6.0.4"
+  }
 }
