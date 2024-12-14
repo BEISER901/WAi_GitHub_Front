@@ -9,7 +9,7 @@ async function* onUpdateStatusChange(id, abortController) {
 }
 
 class Client extends EventEmitter {
-    constructor(clientid, supabase, userid=null){
+    constructor(clientid, supabase, ws, userid=null){
         super();
         (this as any).id = clientid;
         (this as any).status = null;
@@ -18,6 +18,8 @@ class Client extends EventEmitter {
         (this as any).qr = null;
         (this as any)._abortController = null;
         (this as any).supabase = supabase;
+        (this as any).ws = ws;
+        (this as any)._token = null;
     }
     _reset(){
         (this as any).id = null;
@@ -41,6 +43,9 @@ class Client extends EventEmitter {
         })
         client.emit("removed", this)
         this._reset()
+    }
+    async closeConection(){
+        this.ws.close()
     }
     async getClientInfo(selector){
         const client = (this as any);
@@ -74,54 +79,65 @@ class Client extends EventEmitter {
     async initialize(){
         const currentClient = (this as any);
         (async ()=> {
-            try{
-                const client = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${currentClient.id??"auto"}`).then(res=>res.json())
-                const status = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${client.id}/status`).then(res=>res.json())
-                const statusFromSupabase = (await currentClient.supabase.from("Clients").select().eq("clientid", client.id))?.data?.[0]?.status??null
+            this.ws.addEventListener("message", (message)=>{
+                const { status, client_id, _token } = JSON.parse(message.data)
                 currentClient.qr = status.qr
-                currentClient.status = {...status, statusFromSupabase}
-                currentClient.id = client.id
-                switch(currentClient.status.clientProgressStatus){
-                    case "authenticated":
-                        const clientinfo = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${currentClient.id??"auto"}/info`).then(res=>res.json())
-                        currentClient.userid = clientinfo.wid._serialized
-                        currentClient.pushname = clientinfo.pushname
-                        currentClient.qr = null
-                        currentClient.status = {...currentClient.status, statusFromSupabase}
-                    break
-                }
-                currentClient.emit("status", currentClient);
-                (async ()=>{
-                    const controller = new AbortController()
-                    currentClient._abortController=controller
-                    const updateGenerator = onUpdateStatusChange(client?.id, currentClient._abortController)
-                    while(true){
-                        const status = (await updateGenerator.next()).value
-                        currentClient.qr = status.qr
-                        currentClient.status = status
-                        // if(update.error){
-                        //     currentClient.status = "-"
-                        //     currentClient.emit("error", currentClient)
-                        // }
-                        switch(currentClient.status.clientProgressStatus){
-                            case "ready":
-                                const statusFromSupabase = (await currentClient.supabase.from("Clients").select().eq("clientid", currentClient.id))?.data?.[0]?.status??null
-                                const clientinfo = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${currentClient.id??"auto"}/info`)
-                                    .then(res=>res.json())
-                                currentClient.userid = clientinfo.wid._serialized
-                                currentClient.pushname = clientinfo.pushname
-                                currentClient.qr = null
-                                currentClient.status = {...currentClient.status, statusFromSupabase}
-                            break
-                        }
-                        currentClient.emit("status", currentClient)
-                    }
-                })()
-            }catch(e){
-                console.log(e)
-                currentClient.status = "-" 
+                currentClient.status = status
+                currentClient.id = client_id
+                currentClient._token = _token;
                 currentClient.emit("status", currentClient)
-            }
+            })
+            this.ws.send(JSON.stringify({command: "client_connect"}))
+
+            // console.log(socket)            
+            // try{
+            //     const client = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${currentClient.id??"auto"}`).then(res=>res.json())
+            //     const status = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${client.id}/status`).then(res=>res.json())
+            //     const statusFromSupabase = (await currentClient.supabase.from("Clients").select().eq("clientid", client.id))?.data?.[0]?.status??null
+            //     currentClient.qr = status.qr
+            //     currentClient.status = {...status, statusFromSupabase}
+            //     currentClient.id = client.id
+            //     switch(currentClient.status.clientProgressStatus){
+            //         case "authenticated":
+            //             const clientinfo = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${currentClient.id??"auto"}/info`).then(res=>res.json())
+            //             currentClient.userid = clientinfo.wid._serialized
+            //             currentClient.pushname = clientinfo.pushname
+            //             currentClient.qr = null
+            //             currentClient.status = {...currentClient.status, statusFromSupabase}
+            //         break
+            //     }
+            //     
+            //     (async ()=>{
+            //         const controller = new AbortController()
+            //         currentClient._abortController=controller
+            //         const updateGenerator = onUpdateStatusChange(client?.id, currentClient._abortController)
+            //         while(true){
+            //             const status = (await updateGenerator.next()).value
+            //             currentClient.qr = status.qr
+            //             currentClient.status = status
+            //             // if(update.error){
+            //             //     currentClient.status = "-"
+            //             //     currentClient.emit("error", currentClient)
+            //             // }
+            //             switch(currentClient.status.clientProgressStatus){
+            //                 case "ready":
+            //                     const statusFromSupabase = (await currentClient.supabase.from("Clients").select().eq("clientid", currentClient.id))?.data?.[0]?.status??null
+            //                     const clientinfo = await fetch(`${process.env.NEXT_PUBLIC_WAI_BACK_URL}/${currentClient.id??"auto"}/info`)
+            //                         .then(res=>res.json())
+            //                     currentClient.userid = clientinfo.wid._serialized
+            //                     currentClient.pushname = clientinfo.pushname
+            //                     currentClient.qr = null
+            //                     currentClient.status = {...currentClient.status, statusFromSupabase}
+            //                 break
+            //             }
+            //             currentClient.emit("status", currentClient)
+            //         }
+            //     })()
+            // }catch(e){
+            //     console.log(e)
+            //     currentClient.status = "-" 
+            //     currentClient.emit("status", currentClient)
+            // }
         })()
     }
 }
